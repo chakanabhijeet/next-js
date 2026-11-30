@@ -177,7 +177,7 @@ function AreaOverview({ section }) {
   const look = section.area === AREAS.ASSEMBLY ? BAR_STRONG : BAR_SOFT;
   const barClass = `${BAR_BASE} ${look.bar}`;
 
-  // Icon + name + status badge (same for the clickable and the plain bar)
+  // Icon + name + status badge
   const barContent = (
     <>
       <div
@@ -214,28 +214,24 @@ function AreaOverview({ section }) {
 
   return (
     <section className="min-w-0">
-      {/* AREA BAR: clickable only when something is stopped in this area */}
-      {section.hasAlerts ? (
-        <Link
-          href={href}
-          aria-label={`Open stopped ${section.area} machines`}
-          className={`group ${barClass} ${look.barHover}`}
+      {/* AREA BAR: always clickable (opens the stopped machines of this area) */}
+      <Link
+        href={href}
+        aria-label={`Open stopped ${section.area} machines`}
+        className={`group ${barClass} ${look.barHover}`}
+      >
+        {barContent}
+
+        <span
+          className={`hidden shrink-0 items-center gap-1 text-sm font-semibold sm:inline-flex ${look.link}`}
         >
-          {barContent}
+          View stopped machines
+        </span>
 
-          <span
-            className={`hidden shrink-0 items-center gap-1 text-sm font-semibold sm:inline-flex ${look.link}`}
-          >
-            View stopped machines
-          </span>
-
-          <ChevronRight
-            className={`h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1 ${look.link}`}
-          />
-        </Link>
-      ) : (
-        <div className={barClass}>{barContent}</div>
-      )}
+        <ChevronRight
+          className={`h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1 ${look.link}`}
+        />
+      </Link>
 
       {/* AREA NUMBERS (one line) */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
