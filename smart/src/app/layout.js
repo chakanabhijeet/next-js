@@ -77,9 +77,12 @@ export default function RootLayout({ children }) {
           }}
         />
       </head>
-      <body className={`${inter.variable} font-sans antialiased`}>
-        <QueryProvider>{children}</QueryProvider>
-      </body>
+     <body
+  className={`${inter.variable} font-sans antialiased`}
+  suppressHydrationWarning
+>
+  <QueryProvider>{children}</QueryProvider>
+</body>
     </html>
   );
 }
