@@ -16,18 +16,26 @@ import DashboardLayout from "@/components/layout/dashboard-layout";
 import {
   AlertTriangle,
   ArrowLeft,
+  CheckCircle2,
   Clock3,
   Cog,
   Factory,
+  Layers,
   RefreshCw,
+  ShieldAlert,
   WifiOff,
 } from "lucide-react";
 
-import { AREAS, STOPPED_AFTER_MS } from "../config/alerts.config";
+import {
+  AREAS,
+  CRITICAL_AFTER_MS,
+  STOPPED_AFTER_MS,
+} from "../config/alerts.config";
 import { useAlertsViewModel } from "../view-models/use-alerts-view-model";
 import { formatLastUpdate, formatStoppedFor } from "../utils/alert-status";
 
 const STOPPED_MINUTES = Math.round(STOPPED_AFTER_MS / 60000);
+const CRITICAL_MINUTES = Math.round(CRITICAL_AFTER_MS / 60000);
 
 // URL part -> area
 const SLUG_TO_AREA = {
@@ -44,6 +52,101 @@ const SORT_OPTIONS = [
 /* ============================================================
    UI PIECES
    ============================================================ */
+
+/* SUMMARY TILE (same look as the other dashboards) */
+
+function SummaryTile({ icon: Icon, label, value, sub, tone = "blue" }) {
+  const tones = {
+    blue: {
+      box: "border-blue-100 from-blue-50 to-white dark:border-blue-400/15 dark:from-blue-500/10 dark:to-slate-900",
+      bar: "bg-blue-600",
+      icon: "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-200",
+      value: "text-blue-700 dark:text-white",
+    },
+    green: {
+      box: "border-emerald-100 from-emerald-50 to-white dark:border-emerald-400/15 dark:from-emerald-500/10 dark:to-slate-900",
+      bar: "bg-emerald-500",
+      icon: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200",
+      value: "text-emerald-700 dark:text-white",
+    },
+    amber: {
+      box: "border-amber-100 from-amber-50 to-white dark:border-amber-400/15 dark:from-amber-500/10 dark:to-slate-900",
+      bar: "bg-amber-500",
+      icon: "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-200",
+      value: "text-amber-700 dark:text-white",
+    },
+    red: {
+      box: "border-rose-100 from-rose-50 to-white dark:border-rose-400/15 dark:from-rose-500/10 dark:to-slate-900",
+      bar: "bg-rose-600",
+      icon: "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-200",
+      value: "text-rose-700 dark:text-white",
+    },
+  }[tone];
+
+  return (
+    <div
+      className={`relative min-w-0 overflow-hidden rounded-2xl border bg-gradient-to-br px-3.5 py-3.5 shadow-sm sm:px-4 sm:py-4 ${tones.box}`}
+    >
+      <div className={`absolute inset-y-0 left-0 w-1.5 ${tones.bar}`} />
+
+      {/* PHONE: icon + big number on top, name and details underneath */}
+      <div className="sm:hidden">
+        <div className="flex items-center justify-between pl-1.5">
+          <div
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tones.icon}`}
+          >
+            <Icon className="h-[18px] w-[18px]" />
+          </div>
+
+          <p
+            className={`text-3xl font-extrabold leading-none tabular-nums ${tones.value}`}
+          >
+            {value}
+          </p>
+        </div>
+
+        <p className="mt-2.5 truncate pl-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-200">
+          {label}
+        </p>
+
+        {sub && (
+          <p className="mt-0.5 truncate pl-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            {sub}
+          </p>
+        )}
+      </div>
+
+      {/* TABLET / DESKTOP: icon beside the name and number, details underneath */}
+      <div className="hidden sm:block">
+        <div className="flex items-center gap-3 pl-1.5">
+          <div
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tones.icon}`}
+          >
+            <Icon className="h-5 w-5" />
+          </div>
+
+          <div className="min-w-0">
+            <p className="truncate text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-300">
+              {label}
+            </p>
+
+            <p
+              className={`mt-0.5 text-3xl font-extrabold leading-none tabular-nums ${tones.value}`}
+            >
+              {value}
+            </p>
+          </div>
+        </div>
+
+        {sub && (
+          <p className="mt-2 truncate pl-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            {sub}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
 
 /* AREA BADGE */
 
@@ -340,6 +443,41 @@ export default function AlertsAreaView() {
                   </button>
                 </div>
               </header>
+
+              {/* AREA NUMBERS (always shown) */}
+              <div className="mb-6 grid grid-cols-2 gap-3 sm:mb-7 sm:grid-cols-4 sm:gap-4">
+                <SummaryTile
+                  icon={Layers}
+                  label="Machines checked"
+                  value={section.total}
+                  sub={`${section.area} machines`}
+                  tone="blue"
+                />
+
+                <SummaryTile
+                  icon={CheckCircle2}
+                  label="Running"
+                  value={section.running}
+                  sub={`Data within ${STOPPED_MINUTES} minutes`}
+                  tone="green"
+                />
+
+                <SummaryTile
+                  icon={AlertTriangle}
+                  label="Stopped"
+                  value={section.stopped - section.critical}
+                  sub={`${STOPPED_MINUTES} to ${CRITICAL_MINUTES} minutes`}
+                  tone="amber"
+                />
+
+                <SummaryTile
+                  icon={ShieldAlert}
+                  label="Critical"
+                  value={section.critical}
+                  sub={`More than ${CRITICAL_MINUTES} minutes`}
+                  tone="red"
+                />
+              </div>
 
               {/* STOPPED MACHINES (empty when nothing is stopped) */}
               <AreaSection
