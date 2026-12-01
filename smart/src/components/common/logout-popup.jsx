@@ -269,6 +269,7 @@ export default function LogoutPopup({ open, name, onClose, onLoggedOut }) {
                   transition: `width ${SUCCESS_MS}ms linear`,
                 }}
               />
+              
             </div>
           </>
         )}
