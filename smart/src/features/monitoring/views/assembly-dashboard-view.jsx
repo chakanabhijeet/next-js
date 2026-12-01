@@ -222,11 +222,11 @@ function MachineStatus({ status }) {
   if (status === "running") {
     return (
       <span
-        className={`${base} bg-emerald-400/20 text-emerald-100 ring-1 ring-emerald-300/40`}
+        className={`${base} bg-white text-emerald-700 shadow-sm`}
       >
         <span className="relative flex h-2 w-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-70" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-300" />
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
         </span>
         RUNNING
       </span>
