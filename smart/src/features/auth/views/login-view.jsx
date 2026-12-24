@@ -954,8 +954,9 @@ function LoginToastContent({ name }) {
 }
 
 function showLoginToast(user) {
-  const name =
+  const rawName =
     user?.username || user?.name || user?.full_name || user?.fullName;
+  const name = rawName ? rawName.trim().split(/\s+/).map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : "")).join(" ") : "";
 
   toast(<LoginToastContent name={name} />, {
     toastId: "login-success", // never shows twice at the same time

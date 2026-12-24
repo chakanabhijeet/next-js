@@ -1643,11 +1643,15 @@ import { usePathname } from "next/navigation";
 
 import { useAuthStore } from "@/features/auth/store/auth.store";
 import { decodeJwtPayload } from "@/lib/jwt";
+import { formatUserName } from "@/lib/utils";
 import { ROUTES } from "@/constants/routes";
 
 import {
+   Building2,
+     Layers,
   BarChart3,
   ChevronDown,
+  UserCog,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
@@ -1733,14 +1737,19 @@ const navigation = [
     ],
   },
   {
-    label: "Reports",
-    href: "/reports",
-    icon: FileText,
+    label: "Tenants",
+    href: "/tenants",
+    icon: Building2,
   },
   {
-    label: "Activities",
-    href: "/activities",
-    icon: ClipboardList,
+    label: "Departments",
+    href: "/departments",
+    icon: Layers,
+  },
+  {
+    label: "Users",
+    href: "/users",
+    icon: UserCog,
   },
 ];
 
@@ -1880,13 +1889,14 @@ export default function AppSidebar() {
 
   const tokenPayload = decodeJwtPayload(token);
 
-  const displayName =
+  const displayName = formatUserName(
     user?.username ||
-    user?.name ||
-    user?.full_name ||
-    user?.fullName ||
-    tokenPayload?.username ||
-    "User";
+      user?.name ||
+      user?.full_name ||
+      user?.fullName ||
+      tokenPayload?.username ||
+      "User"
+  );
 
   const initial = displayName.charAt(0).toUpperCase();
 

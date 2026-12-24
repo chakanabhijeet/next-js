@@ -1,24 +1,17 @@
+
+import { BASE_URL1 } from "./constants";
 export const API_ENDPOINTS = {
   AUTH: {
-    LOGIN: "/users/loginuser",
+    LOGIN: `${BASE_URL1}/users/loginuser`,
   },
 
   DASHBOARD: {
     SUMMARY: "/dashboard",
   },
 
-  USERS: {
-    LIST: "/users",
-    DETAIL: (id) => `/users/${id}`,
-  },
-
   PRODUCTS: {
     LIST: "/products",
     DETAIL: (id) => `/products/${id}`,
-  },
-
-  DEPARTMENTS: {
-    CREATE: "/dept/createdept",
   },
 
   PERMISSIONS: {
@@ -40,5 +33,30 @@ export const API_ENDPOINTS = {
     // Injection moulding shot log (last shots, min / max / avg cycle time).
     // Also a different server, so the full address is used.
     // IMM_LOG: "http://192.168.7.144:8000/proddata/immlog",//last shots api 
+  },
+
+  TENANTS: {
+    CREATE: `${BASE_URL1}/tenant/createtenant`,
+    LIST: `${BASE_URL1}/tenant/list`,
+    VERIFY: `${BASE_URL1}/tenant/verifytenant`,
+  },
+
+  DEPARTMENTS: {
+    // POST  needs:  Authorization: Bearer <token>
+    LIST: `${BASE_URL1}/dept/dtl`,
+    CREATE: `${BASE_URL1}/dept/createdept`,
+  },
+
+  USERS: {
+    LIST: `${BASE_URL1}/users/allusers`,
+    CREATE_WITH_DEPT: `${BASE_URL1}/users/createuserdept`,
+    VERIFY: `${BASE_URL1}/users/verifytenantuser`,
+    RESET_PASSWORD: `${BASE_URL1}/users/resetpass`,
+  },
+
+  USER_ROLES: {
+    CREATE: `${BASE_URL1}/user-role/createrolesuper`,
+    DELETE: `${BASE_URL1}/user-role/delete`,
+    TENANT_LIST: `${BASE_URL1}/user-role/tenant/list`,
   },
 };

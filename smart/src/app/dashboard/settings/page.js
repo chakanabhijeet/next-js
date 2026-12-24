@@ -26,6 +26,8 @@ import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 import {
+  Eye,
+  EyeOff,
   User,
   Mail,
   Shield,
@@ -203,6 +205,15 @@ export default function SettingsPage() {
 
   const [passwordStatus, setPasswordStatus] = useState(null);
   const [passwordMessage, setPasswordMessage] = useState("");
+  const [showPasswords, setShowPasswords] = useState({
+    current: false,
+    new: false,
+    confirm: false,
+  });
+
+  const togglePasswordVisibility = (field) => {
+    setShowPasswords((prev) => ({ ...prev, [field]: !prev[field] }));
+  };
 
   const {
     register,
@@ -502,15 +513,33 @@ export default function SettingsPage() {
                       Current Password
                     </Label>
 
-                    <Input
-                      id="currentPassword"
-                      type="password"
-                      placeholder="Enter current password"
-                      autoComplete="current-password"
-                      {...register("currentPassword")}
-                      aria-invalid={!!errors.currentPassword}
-                      className="h-11 rounded-xl border-slate-200 bg-slate-50/70 text-sm focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-800/60"
-                    />
+                    <div className="relative">
+                      <Input
+                        id="currentPassword"
+                        type={showPasswords.current ? "text" : "password"}
+                        placeholder="Enter current password"
+                        autoComplete="current-password"
+                        {...register("currentPassword")}
+                        aria-invalid={!!errors.currentPassword}
+                        className="h-11 rounded-xl border-slate-200 bg-slate-50/70 pr-10 text-sm focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-800/60"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => togglePasswordVisibility("current")}
+                        aria-label={
+                          showPasswords.current
+                            ? "Hide current password"
+                            : "Show current password"
+                        }
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                      >
+                        {showPasswords.current ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
 
                     {errors.currentPassword && (
                       <p className="text-xs font-medium text-destructive">
@@ -527,15 +556,33 @@ export default function SettingsPage() {
                       New Password
                     </Label>
 
-                    <Input
-                      id="newPassword"
-                      type="password"
-                      placeholder="Enter new password"
-                      autoComplete="new-password"
-                      {...register("newPassword")}
-                      aria-invalid={!!errors.newPassword}
-                      className="h-11 rounded-xl border-slate-200 bg-slate-50/70 text-sm focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-800/60"
-                    />
+                    <div className="relative">
+                      <Input
+                        id="newPassword"
+                        type={showPasswords.new ? "text" : "password"}
+                        placeholder="Enter new password"
+                        autoComplete="new-password"
+                        {...register("newPassword")}
+                        aria-invalid={!!errors.newPassword}
+                        className="h-11 rounded-xl border-slate-200 bg-slate-50/70 pr-10 text-sm focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-800/60"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => togglePasswordVisibility("new")}
+                        aria-label={
+                          showPasswords.new
+                            ? "Hide new password"
+                            : "Show new password"
+                        }
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                      >
+                        {showPasswords.new ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
 
                     {errors.newPassword && (
                       <p className="text-xs font-medium text-destructive">
@@ -552,15 +599,33 @@ export default function SettingsPage() {
                       Confirm New Password
                     </Label>
 
-                    <Input
-                      id="confirmPassword"
-                      type="password"
-                      placeholder="Confirm new password"
-                      autoComplete="new-password"
-                      {...register("confirmPassword")}
-                      aria-invalid={!!errors.confirmPassword}
-                      className="h-11 rounded-xl border-slate-200 bg-slate-50/70 text-sm focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-800/60"
-                    />
+                    <div className="relative">
+                      <Input
+                        id="confirmPassword"
+                        type={showPasswords.confirm ? "text" : "password"}
+                        placeholder="Confirm new password"
+                        autoComplete="new-password"
+                        {...register("confirmPassword")}
+                        aria-invalid={!!errors.confirmPassword}
+                        className="h-11 rounded-xl border-slate-200 bg-slate-50/70 pr-10 text-sm focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-800/60"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => togglePasswordVisibility("confirm")}
+                        aria-label={
+                          showPasswords.confirm
+                            ? "Hide confirm password"
+                            : "Show confirm password"
+                        }
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                      >
+                        {showPasswords.confirm ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
 
                     {errors.confirmPassword && (
                       <p className="text-xs font-medium text-destructive">
