@@ -2,7 +2,7 @@
 import { BASE_URL1 } from "./constants";
 export const API_ENDPOINTS = {
   AUTH: {
-    LOGIN: `${BASE_URL1}/users/loginuser`,
+    LOGIN: "/users/loginuser",
   },
 
   DASHBOARD: {

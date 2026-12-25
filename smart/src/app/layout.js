@@ -57,7 +57,7 @@
 
 
 import AppToaster from "@/components/common/app-toaster";
-import CustomCursor from "@/components/common/custom-cursor";
+// import CustomCursor from "@/components/common/custom-cursor";
 import "./globals.css";
 import QueryProvider from "@/providers/query-provider";
 import {
@@ -150,7 +150,7 @@ export default function RootLayout({ children }) {
       <body className="font-sans antialiased" suppressHydrationWarning>
         <QueryProvider>{children}</QueryProvider>
         <AppToaster />
-        <CustomCursor />
+        {/* <CustomCursor /> */}
       </body>
     </html>
   );
