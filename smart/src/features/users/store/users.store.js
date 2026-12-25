@@ -1,10 +1,24 @@
-
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 
 const sameUser = (a, b) =>
   a.employeeId === b.employeeId &&
   (a.tenantId == null || b.tenantId == null || Number(a.tenantId) === Number(b.tenantId));
+
+const POPUPS_CLOSED = {
+  createOpen: false,
+  createError: "",
+  createErrorObj: null,
+
+  verifyTarget: null,
+  verifyResult: null,
+  verifyError: "",
+  verifyErrorObj: null,
+
+  rolesOpen: false,
+  rolesError: "",
+  rolesErrorObj: null,
+};
 
 // UI state + a small list of users created from this browser.
 // Server data lives in TanStack Query. sessionUsers is only a stopgap until
@@ -15,9 +29,7 @@ export const useUsersStore = create(
       search: "",
       filter: "all", // all | verified | unverified
       sort: "oldest", // oldest | newest
-      createOpen: false,
-      verifyTarget: null,
-      rolesOpen: false,
+      ...POPUPS_CLOSED,
       sessionUsers: [],
       verifiedEmployeeIds: [],
 
@@ -25,12 +37,39 @@ export const useUsersStore = create(
       setFilter: (filter) => set({ filter }),
       toggleSort: () => set((s) => ({ sort: s.sort === "oldest" ? "newest" : "oldest" })),
 
-      openCreate: () => set({ createOpen: true }),
-      closeCreate: () => set({ createOpen: false }),
-      openRoles: () => set({ rolesOpen: true }),
-      closeRoles: () => set({ rolesOpen: false }),
-      openVerify: (user) => set({ verifyTarget: user }),
-      closeVerify: () => set({ verifyTarget: null }),
+      openCreate: () =>
+        set({ createOpen: true, createError: "", createErrorObj: null }),
+      closeCreate: () =>
+        set({ createOpen: false, createError: "", createErrorObj: null }),
+      setCreateError: (createError, createErrorObj = null) =>
+        set({ createError, createErrorObj }),
+
+      openRoles: () =>
+        set({ rolesOpen: true, rolesError: "", rolesErrorObj: null }),
+      closeRoles: () =>
+        set({ rolesOpen: false, rolesError: "", rolesErrorObj: null }),
+      setRolesError: (rolesError, rolesErrorObj = null) =>
+        set({ rolesError, rolesErrorObj }),
+
+      openVerify: (user) =>
+        set({
+          verifyTarget: user,
+          verifyResult: null,
+          verifyError: "",
+          verifyErrorObj: null,
+        }),
+      closeVerify: () =>
+        set({
+          verifyTarget: null,
+          verifyResult: null,
+          verifyError: "",
+          verifyErrorObj: null,
+        }),
+      setVerifyResult: (verifyResult) => set({ verifyResult }),
+      setVerifyError: (verifyError, verifyErrorObj = null) =>
+        set({ verifyError, verifyErrorObj }),
+
+      resetPopups: () => set(POPUPS_CLOSED),
 
       addSessionUser: (user) =>
         set((s) => ({

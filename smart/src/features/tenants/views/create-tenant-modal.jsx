@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  AlertCircle,
   ArrowRight,
   Building2,
   CheckCircle2,
@@ -10,6 +9,7 @@ import {
 } from "lucide-react";
 
 import Modal from "@/components/common/modal";
+import { AccessErrorAlert } from "@/components/common/access-error-state";
 import { useCreateTenantViewModel } from "../view-models/use-create-tenant-view-model";
 
 function inputClasses(invalid) {
@@ -42,8 +42,15 @@ function Field({ label, htmlFor, hint, error, children }) {
 }
 
 export default function CreateTenantModal({ onClose }) {
-  const { form, onSubmit, isSaving, serverError, createdTenant, addAnother } =
-    useCreateTenantViewModel();
+  const {
+    form,
+    onSubmit,
+    isSaving,
+    serverError,
+    serverErrorObj,
+    createdTenant,
+    addAnother,
+  } = useCreateTenantViewModel();
 
   const {
     register,
@@ -115,14 +122,13 @@ export default function CreateTenantModal({ onClose }) {
       closeDisabled={isSaving}
       onClose={onClose}
     >
-      {serverError && (
-        <div
-          className="mb-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700"
-          role="alert"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{serverError}</span>
-        </div>
+      {(serverErrorObj || serverError) && (
+        <AccessErrorAlert
+          error={serverErrorObj || serverError}
+          actionLabel="create tenants"
+          fallback="Unable to create the tenant. Please try again."
+          className="mb-4"
+        />
       )}
 
       <form onSubmit={onSubmit} noValidate className="space-y-4">

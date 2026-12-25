@@ -26,6 +26,7 @@ export function useCreateTenantViewModel() {
 
   // Popup state lives in the Zustand store
   const serverError = useTenantsStore((state) => state.createError);
+  const serverErrorObj = useTenantsStore((state) => state.createErrorObj);
   const createdTenant = useTenantsStore((state) => state.createdTenant);
   const setCreateError = useTenantsStore((state) => state.setCreateError);
   const setCreatedTenant = useTenantsStore((state) => state.setCreatedTenant);
@@ -63,12 +64,12 @@ export function useCreateTenantViewModel() {
         return;
       }
 
-      setCreateError(message);
+      setCreateError(message, error);
     },
   });
 
   const onSubmit = form.handleSubmit((values) => {
-    setCreateError("");
+    setCreateError("", null);
     createMutation.mutate(values);
   });
 
@@ -77,6 +78,7 @@ export function useCreateTenantViewModel() {
     onSubmit,
     isSaving: createMutation.isPending,
     serverError,
+    serverErrorObj,
     createdTenant,
     addAnother,
   };

@@ -9,6 +9,8 @@
  *  tenantListQuery(), so they always share ONE saved list.
  */
 
+import { useAuthStore } from "@/features/auth/store/auth.store";
+import { shouldRetryQuery } from "@/lib/api-error";
 import { tenantService } from "../services/tenant.service";
 import { normalizeTenantListResponse } from "../models/tenant.model";
 
@@ -28,12 +30,16 @@ export const tenantKeys = {
 const selectTenants = (raw) => normalizeTenantListResponse(raw).tenants;
 
 // The tenant list (sortOrder: "asc" = oldest first, "desc" = newest first)
-export function tenantListQuery(sortOrder = "asc") {
+export function tenantListQuery(sortOrder = "asc", { token } = {}) {
+  const activeToken = token ?? useAuthStore.getState().token;
+
   return {
     queryKey: tenantKeys.list(sortOrder),
     queryFn: () => tenantService.getTenants(sortOrder),
     select: selectTenants,
+    enabled: Boolean(activeToken),
     staleTime: 30 * 1000,
+    retry: shouldRetryQuery,
   };
 }
 

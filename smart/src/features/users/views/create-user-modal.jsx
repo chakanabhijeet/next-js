@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertCircle, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { AccessErrorAlert } from "@/components/common/access-error-state";
 import { DialogShell } from "../components/dialog-shell";
 import { PERMISSION_FIELDS } from "../models/user.model";
 import { useCreateUserViewModel } from "../view-models/use-create-user-view-model";
@@ -110,11 +111,30 @@ function CreateUserForm({ onClose }) {
           </div>
         </div>
 
-        {vm.submitError && (
-          <div role="alert" className="flex gap-2 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 p-3 text-sm text-rose-700 dark:text-rose-300">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            {vm.submitError}
-          </div>
+        {vm.rolesError && (
+          <AccessErrorAlert
+            error={vm.rolesError}
+            resourceLabel="roles"
+            fallback="Unable to load roles."
+            onRetry={vm.retryRoles}
+          />
+        )}
+
+        {vm.deptError && (
+          <AccessErrorAlert
+            error={vm.deptError}
+            resourceLabel="departments"
+            fallback="Unable to load departments."
+            onRetry={vm.retryDepts}
+          />
+        )}
+
+        {(vm.submitErrorObj || vm.submitError) && (
+          <AccessErrorAlert
+            error={vm.submitErrorObj || vm.submitError}
+            actionLabel="create users"
+            fallback="Unable to create user."
+          />
         )}
       </div>
 

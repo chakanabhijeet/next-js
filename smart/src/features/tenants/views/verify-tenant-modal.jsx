@@ -1,14 +1,16 @@
 "use client";
 
-import { AlertCircle, BadgeCheck, RefreshCw, ShieldAlert } from "lucide-react";
+import { BadgeCheck, RefreshCw, ShieldAlert } from "lucide-react";
 
 import Modal from "@/components/common/modal";
+import { AccessErrorAlert } from "@/components/common/access-error-state";
 
 export default function VerifyTenantModal({
   tenant,
   isVerifying,
   result,
   error,
+  errorObj,
   onConfirm,
   onClose,
 }) {
@@ -76,14 +78,13 @@ export default function VerifyTenantModal({
         )}
       </div>
 
-      {error && (
-        <div
-          className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700"
-          role="alert"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{error}</span>
-        </div>
+      {(errorObj || error) && (
+        <AccessErrorAlert
+          error={errorObj || error}
+          actionLabel="verify tenants"
+          fallback="Unable to verify this tenant."
+          className="mt-4"
+        />
       )}
 
       <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">

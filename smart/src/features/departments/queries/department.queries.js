@@ -7,6 +7,7 @@
  */
 
 import { useAuthStore } from "@/features/auth/store/auth.store";
+import { shouldRetryQuery } from "@/lib/api-error";
 
 import { departmentService } from "../services/department.service";
 import { normalizeDepartmentList } from "../models/department.model";
@@ -24,17 +25,6 @@ const hasTenant = (tenantId) =>
 // Raw API answer -> clean list
 const selectDepartments = (raw) => normalizeDepartmentList(raw);
 
-// Do not retry when the problem is the login or the permission
-const shouldRetry = (failureCount, error) => {
-  const status = error?.response?.status;
-
-  if (status === 400 || status === 401 || status === 403 || status === 404) {
-    return false;
-  }
-
-  return failureCount < 2;
-};
-
 export function departmentListQuery(tenantId, { token } = {}) {
   // Token comes from the caller (so the query reacts to login / logout);
   // reading the store here is only a safety net.
@@ -49,6 +39,6 @@ export function departmentListQuery(tenantId, { token } = {}) {
     select: selectDepartments,
     enabled: hasTenant(tenantId) && Boolean(activeToken),
     staleTime: 5 * 60 * 1000,
-    retry: shouldRetry,
+    retry: shouldRetryQuery,
   };
 }

@@ -32,6 +32,7 @@ import {
   formatDepartmentLabel,
 } from "../models/department.model";
 import { useCreateDepartmentViewModel } from "../view-models/use-create-department-view-model";
+import { AccessErrorAlert } from "@/components/common/access-error-state";
 
 const MAX_LENGTH = 50;
 
@@ -57,6 +58,7 @@ export default function CreateDepartmentDialog() {
     close,
     isSaving,
     serverError,
+    serverErrorObj,
     createdDepartment,
     addAnother,
   } = useCreateDepartmentViewModel();
@@ -335,14 +337,13 @@ export default function CreateDepartmentDialog() {
               </div>
             )}
 
-            {serverError && (
-              <div
-                role="alert"
-                className="mt-4 flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-3.5 py-3 text-xs text-red-600 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
-              >
-                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>{serverError}</span>
-              </div>
+            {(serverErrorObj || serverError) && (
+              <AccessErrorAlert
+                error={serverErrorObj || serverError}
+                actionLabel="create departments"
+                fallback="Unable to create the department. Please try again."
+                className="mt-4"
+              />
             )}
 
             <div className="mt-6 grid grid-cols-2 gap-3">

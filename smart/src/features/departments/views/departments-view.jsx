@@ -11,7 +11,6 @@
 
 import { useEffect } from "react";
 import {
-  AlertCircle,
   ArrowUpDown,
   Building2,
   CalendarCheck,
@@ -23,6 +22,10 @@ import {
 } from "lucide-react";
 
 import DashboardLayout from "@/components/layout/dashboard-layout";
+import {
+  AccessErrorAlert,
+  AccessErrorState,
+} from "@/components/common/access-error-state";
 
 import { useDepartmentOptions } from "../view-models/use-department-options";
 import { useDepartmentsStore } from "../store/departments.store";
@@ -112,7 +115,8 @@ export default function DepartmentsView() {
     isLoading,
     isFetching,
     isError,
-    errorMessage,
+    error,
+    isAccessDenied,
     needsTenant,
     needsLogin,
     isEmpty,
@@ -158,6 +162,8 @@ export default function DepartmentsView() {
     .sort((a, b) => (sortOrder === "asc" ? byDate(a, b) : byDate(b, a)));
 
   const blocked = needsTenant || needsLogin;
+  const showFullErrorCard =
+    blocked || (isError && (isAccessDenied || departments.length === 0));
 
   return (
     <DashboardLayout>
@@ -197,8 +203,8 @@ export default function DepartmentsView() {
               <button
                 type="button"
                 onClick={openCreate}
-                disabled={blocked}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-500 px-4 text-sm font-semibold text-white shadow-md shadow-indigo-600/30 transition hover:opacity-90 disabled:opacity-50"
+                disabled={blocked || isAccessDenied}
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-500 px-4 text-sm font-semibold text-white shadow-md shadow-indigo-600/30 transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Plus className="h-4 w-4" />
                 Add department
@@ -206,146 +212,158 @@ export default function DepartmentsView() {
             </div>
           </header>
 
-          {/* NUMBER TILES */}
-          <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
-            <StatTile
-              icon={Building2}
-              label="Total departments"
-              value={blocked || isLoading || isError ? "—" : departments.length}
-              tone="violet"
-            />
-
-            <StatTile
-              icon={CalendarCheck}
-              label="Added today"
-              value={blocked || isLoading || isError ? "—" : addedToday}
-              tone="green"
-            />
-
-            <StatTile
-              icon={Clock3}
-              label="Last added"
-              value={
-                blocked || isLoading || isError || !lastAdded
-                  ? "—"
-                  : lastAdded.label
-              }
-              tone="amber"
-            />
-          </div>
-
-          {/* SEARCH + SORT */}
-          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="relative w-full sm:max-w-[380px]">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search by department name"
-                aria-label="Search departments"
-                className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-4 text-sm font-medium text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:ring-4 focus:ring-violet-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:focus:ring-violet-500/20"
+          {showFullErrorCard ? (
+            needsLogin ? (
+              <AccessErrorState
+                error={{
+                  response: { status: 401 },
+                  message: "You are not logged in. Please log in again.",
+                }}
+                resourceLabel="departments"
               />
-            </div>
-
-            <button
-              type="button"
-              onClick={toggleSortOrder}
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
-            >
-              <ArrowUpDown className="h-4 w-4 text-slate-500" />
-              {sortOrder === "asc" ? "Oldest first" : "Newest first"}
-            </button>
-          </div>
-
-          {/* TABLE / STATES */}
-          {needsLogin ? (
-            <Notice tone="red">
-              You are not logged in. Please log in again.
-            </Notice>
-          ) : needsTenant ? (
-            <Notice tone="red">
-              Your login does not contain a tenant ID, so departments cannot be
-              loaded. Please log out and log in again.
-            </Notice>
-          ) : isLoading ? (
-            <Notice>
-              <span className="inline-flex items-center gap-2">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Loading departments...
-              </span>
-            </Notice>
-          ) : isError ? (
-            <div
-              role="alert"
-              className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-red-100 bg-red-50 p-4 text-sm text-red-700 shadow-sm dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200 sm:flex-row sm:items-center"
-            >
-              <span className="flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                {errorMessage}
-              </span>
-
-              <button
-                type="button"
-                onClick={retry}
-                className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-red-700 shadow-sm ring-1 ring-red-200 hover:bg-red-50"
-              >
-                Try again
-              </button>
-            </div>
-          ) : isEmpty ? (
-            <Notice>Your tenant has no departments yet.</Notice>
-          ) : rows.length === 0 ? (
-            <Notice>No department matches your search.</Notice>
+            ) : needsTenant ? (
+              <AccessErrorState
+                error={{
+                  response: { status: 403 },
+                  message:
+                    "Your account does not contain a tenant ID, so departments cannot be accessed. Please log out and sign in again.",
+                }}
+                resourceLabel="departments"
+                titleOverride="Tenant access unavailable"
+              />
+            ) : (
+              <AccessErrorState
+                error={error}
+                resourceLabel="departments"
+                fallback="Unable to load departments."
+                onRetry={retry}
+                isRetrying={isFetching}
+              />
+            )
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[560px] border-collapse text-left">
-                  <thead className="bg-slate-50 dark:bg-slate-800/60">
-                    <tr className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                      <th className="px-5 py-3.5">Department</th>
-                      <th className="px-5 py-3.5">ID</th>
-                      <th className="px-5 py-3.5">Status</th>
-                      <th className="px-5 py-3.5">Created</th>
-                    </tr>
-                  </thead>
+            <>
+              {/* NUMBER TILES */}
+              <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+                <StatTile
+                  icon={Building2}
+                  label="Total departments"
+                  value={isLoading ? "—" : departments.length}
+                  tone="violet"
+                />
 
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {rows.map((item) => (
-                      <tr
-                        key={item.id}
-                        className="transition hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
-                      >
-                        <td className="px-5 py-4">
-                          <p className="text-sm font-bold text-slate-900 dark:text-white">
-                            {item.label}
-                          </p>
+                <StatTile
+                  icon={CalendarCheck}
+                  label="Added today"
+                  value={isLoading ? "—" : addedToday}
+                  tone="green"
+                />
 
-                          <span className="mt-1 inline-block rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                            {item.name}
-                          </span>
-                        </td>
-
-                        <td className="px-5 py-4 text-sm font-medium tabular-nums text-slate-600 dark:text-slate-300">
-                          #{item.id}
-                        </td>
-
-                        <td className="px-5 py-4">
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1 text-xs font-bold text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">
-                            <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
-                            Active
-                          </span>
-                        </td>
-
-                        <td className="px-5 py-4 text-sm font-medium text-slate-600 dark:text-slate-300">
-                          {formatDate(item.createdAt)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <StatTile
+                  icon={Clock3}
+                  label="Last added"
+                  value={isLoading || !lastAdded ? "—" : lastAdded.label}
+                  tone="amber"
+                />
               </div>
-            </div>
+
+              {/* SEARCH + SORT */}
+              <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="relative w-full sm:max-w-[380px]">
+                  <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+
+                  <input
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Search by department name"
+                    aria-label="Search departments"
+                    className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-4 text-sm font-medium text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:ring-4 focus:ring-violet-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:focus:ring-violet-500/20"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={toggleSortOrder}
+                  className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
+                >
+                  <ArrowUpDown className="h-4 w-4 text-slate-500" />
+                  {sortOrder === "asc" ? "Oldest first" : "Newest first"}
+                </button>
+              </div>
+
+              {/* INLINE REFRESH ERROR */}
+              {isError && (
+                <AccessErrorAlert
+                  error={error}
+                  resourceLabel="departments"
+                  fallback="Unable to refresh departments."
+                  onRetry={retry}
+                  className="mb-4"
+                />
+              )}
+
+              {/* TABLE / STATES */}
+              {isLoading ? (
+                <Notice>
+                  <span className="inline-flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Loading departments...
+                  </span>
+                </Notice>
+              ) : isEmpty ? (
+                <Notice>Your tenant has no departments yet.</Notice>
+              ) : rows.length === 0 ? (
+                <Notice>No department matches your search.</Notice>
+              ) : (
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[560px] border-collapse text-left">
+                      <thead className="bg-slate-50 dark:bg-slate-800/60">
+                        <tr className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                          <th className="px-5 py-3.5">Department</th>
+                          <th className="px-5 py-3.5">ID</th>
+                          <th className="px-5 py-3.5">Status</th>
+                          <th className="px-5 py-3.5">Created</th>
+                        </tr>
+                      </thead>
+
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                        {rows.map((item) => (
+                          <tr
+                            key={item.id}
+                            className="transition hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                          >
+                            <td className="px-5 py-4">
+                              <p className="text-sm font-bold text-slate-900 dark:text-white">
+                                {item.label}
+                              </p>
+
+                              <span className="mt-1 inline-block rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                {item.name}
+                              </span>
+                            </td>
+
+                            <td className="px-5 py-4 text-sm font-medium tabular-nums text-slate-600 dark:text-slate-300">
+                              #{item.id}
+                            </td>
+
+                            <td className="px-5 py-4">
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1 text-xs font-bold text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">
+                                <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
+                                Active
+                              </span>
+                            </td>
+
+                            <td className="px-5 py-4 text-sm font-medium text-slate-600 dark:text-slate-300">
+                              {formatDate(item.createdAt)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </>
           )}
 
           <CreateDepartmentDialog />

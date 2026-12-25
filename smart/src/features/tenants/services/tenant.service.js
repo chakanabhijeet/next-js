@@ -38,7 +38,11 @@ export const tenantService = {
     const data = response.data;
 
     if (data?.sucess === false || data?.success === false) {
-      failWith(response, data?.message || "Unable to load tenants.");
+      failWith(response, data?.message || data?.error || "Unable to load tenants.");
+    }
+
+    if (data && !Array.isArray(data) && typeof data === "object" && data.error) {
+      failWith(response, String(data.error));
     }
 
     return data;

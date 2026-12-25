@@ -38,6 +38,7 @@ export function useCreateDepartmentViewModel() {
   // Popup state (Zustand)
   const isOpen = useDepartmentsStore((state) => state.isCreateOpen);
   const serverError = useDepartmentsStore((state) => state.createError);
+  const serverErrorObj = useDepartmentsStore((state) => state.createErrorObj);
   const createdDepartment = useDepartmentsStore(
     (state) => state.createdDepartment
   );
@@ -91,12 +92,12 @@ export function useCreateDepartmentViewModel() {
         return;
       }
 
-      setCreateError(message);
+      setCreateError(message, error);
     },
   });
 
   const onSubmit = form.handleSubmit((values) => {
-    setCreateError("");
+    setCreateError("", null);
 
     // Quick check on the list we already have (the server checks again)
     if (departmentNameExists(departments, values.department)) {
@@ -126,6 +127,7 @@ export function useCreateDepartmentViewModel() {
     close,
     isSaving: createMutation.isPending,
     serverError,
+    serverErrorObj,
     createdDepartment,
     addAnother: () => {
       form.reset(EMPTY_FORM);

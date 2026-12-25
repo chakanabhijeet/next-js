@@ -24,6 +24,7 @@ const POPUP_CLOSED = {
   isCreateOpen: false,
   createdDepartment: null,
   createError: "",
+  createErrorObj: null,
 };
 
 export const useDepartmentsStore = create((set) => ({
@@ -41,16 +42,23 @@ export const useDepartmentsStore = create((set) => ({
   ...POPUP_CLOSED,
 
   openCreate: () =>
-    set({ isCreateOpen: true, createdDepartment: null, createError: "" }),
+    set({
+      isCreateOpen: true,
+      createdDepartment: null,
+      createError: "",
+      createErrorObj: null,
+    }),
 
   closeCreate: () => set(POPUP_CLOSED),
 
   setCreatedDepartment: (createdDepartment) => set({ createdDepartment }),
 
-  setCreateError: (createError) => set({ createError }),
+  setCreateError: (createError, createErrorObj = null) =>
+    set({ createError, createErrorObj }),
 
   // "Add another" button on the success screen
-  addAnother: () => set({ createdDepartment: null, createError: "" }),
+  addAnother: () =>
+    set({ createdDepartment: null, createError: "", createErrorObj: null }),
 
   // Closes the popup (called when the Departments page is left)
   resetPopups: () => set(POPUP_CLOSED),

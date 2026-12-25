@@ -24,10 +24,12 @@ const POPUPS_CLOSED = {
   isCreateOpen: false,
   createdTenant: null,
   createError: "",
+  createErrorObj: null,
 
   verifyTarget: null,
   verifyResult: null,
   verifyError: "",
+  verifyErrorObj: null,
 };
 
 export const useTenantsStore = create((set) => ({
@@ -48,21 +50,44 @@ export const useTenantsStore = create((set) => ({
 
   // "Add tenant"
   openCreate: () =>
-    set({ isCreateOpen: true, createdTenant: null, createError: "" }),
+    set({
+      isCreateOpen: true,
+      createdTenant: null,
+      createError: "",
+      createErrorObj: null,
+    }),
   closeCreate: () =>
-    set({ isCreateOpen: false, createdTenant: null, createError: "" }),
+    set({
+      isCreateOpen: false,
+      createdTenant: null,
+      createError: "",
+      createErrorObj: null,
+    }),
   setCreatedTenant: (createdTenant) => set({ createdTenant }),
-  setCreateError: (createError) => set({ createError }),
+  setCreateError: (createError, createErrorObj = null) =>
+    set({ createError, createErrorObj }),
   // "Add another" button on the success screen
-  addAnother: () => set({ createdTenant: null, createError: "" }),
+  addAnother: () =>
+    set({ createdTenant: null, createError: "", createErrorObj: null }),
 
   // "Verify tenant"
   openVerify: (tenant) =>
-    set({ verifyTarget: tenant, verifyResult: null, verifyError: "" }),
+    set({
+      verifyTarget: tenant,
+      verifyResult: null,
+      verifyError: "",
+      verifyErrorObj: null,
+    }),
   closeVerify: () =>
-    set({ verifyTarget: null, verifyResult: null, verifyError: "" }),
+    set({
+      verifyTarget: null,
+      verifyResult: null,
+      verifyError: "",
+      verifyErrorObj: null,
+    }),
   setVerifyResult: (verifyResult) => set({ verifyResult }),
-  setVerifyError: (verifyError) => set({ verifyError }),
+  setVerifyError: (verifyError, verifyErrorObj = null) =>
+    set({ verifyError, verifyErrorObj }),
 
   // Closes every popup (called when the Tenants page is left)
   resetPopups: () => set(POPUPS_CLOSED),

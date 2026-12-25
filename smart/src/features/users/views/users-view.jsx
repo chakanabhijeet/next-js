@@ -1,14 +1,17 @@
 "use client";
 
 import {
-  AlertCircle, ArrowUpDown, BadgeCheck, Plus, RefreshCw, Search,
+  ArrowUpDown, BadgeCheck, Plus, RefreshCw, Search,
   ShieldAlert, UserCog, Users,
 } from "lucide-react";
+import {
+  AccessErrorAlert,
+  AccessErrorState,
+} from "@/components/common/access-error-state";
 import { useUsersViewModel } from "../view-models/use-users-view-model";
 import { useUsersStore } from "../store/users.store";
 import { CreateUserModal } from "./create-user-modal";
 import { VerifyUserModal } from "./verify-user-modal";
-import { getErrorMessage } from "../services/user.service";
 
 const card = "rounded-2xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_4px_20px_rgba(15,23,42,0.06)] dark:shadow-none";
 
@@ -168,6 +171,9 @@ export function UsersView() {
       : []),
   ];
 
+  const showFullErrorCard =
+    Boolean(vm.error) && (vm.isAccessDenied || vm.stats.total === 0);
+
   return (
     <div className="mx-auto w-full max-w-[1400px] min-w-0 space-y-5 overflow-x-hidden px-4 pb-6 pt-16 sm:px-6 lg:px-8 lg:pt-6">
       {/* Header */}
@@ -185,186 +191,190 @@ export function UsersView() {
           <button
             type="button"
             onClick={vm.refresh}
-            className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 sm:flex-none"
+            disabled={vm.isRefreshing}
+            className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 sm:flex-none"
           >
             <RefreshCw className={`h-4 w-4 ${vm.isRefreshing ? "animate-spin" : ""}`} /> Refresh
           </button>
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-4 text-sm font-semibold text-white shadow-sm hover:opacity-95 sm:flex-none"
+            disabled={vm.isAccessDenied}
+            className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-4 text-sm font-semibold text-white shadow-sm hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
           >
             <Plus className="h-4 w-4" /> Add user
           </button>
         </div>
       </div>
 
-      {/* Stats */}
-      <div className={`grid grid-cols-1 gap-3 sm:gap-4 ${stats.length === 3 ? "sm:grid-cols-3" : ""}`}>
-        {stats.map((s) => (
-          <StatCard key={s.label} {...s} />
-        ))}
-      </div>
+      {showFullErrorCard ? (
+        <AccessErrorState
+          error={vm.error}
+          resourceLabel="users"
+          fallback="Could not load users."
+          onRetry={vm.refresh}
+          isRetrying={vm.isRefreshing}
+        />
+      ) : (
+        <>
+          {/* Stats */}
+          <div className={`grid grid-cols-1 gap-3 sm:gap-4 ${stats.length === 3 ? "sm:grid-cols-3" : ""}`}>
+            {stats.map((s) => (
+              <StatCard key={s.label} {...s} />
+            ))}
+          </div>
 
-      {/* Toolbar */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative w-full lg:max-w-md">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name, employee ID, role or contact"
-            className="h-11 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-10 pr-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-100 dark:focus:ring-violet-500/20"
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {has.verification && (
-            <div className="flex rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1">
-              {FILTERS.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setFilter(f.id)}
-                  className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition sm:px-3 sm:text-sm ${
-                    filter === f.id ? "bg-violet-600 text-white" : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100"
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
+          {/* Toolbar */}
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="relative w-full lg:max-w-md">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search by name, employee ID, role or contact"
+                className="h-11 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-10 pr-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-100 dark:focus:ring-violet-500/20"
+              />
             </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {has.verification && (
+                <div className="flex rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1">
+                  {FILTERS.map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setFilter(f.id)}
+                      className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition sm:px-3 sm:text-sm ${
+                        filter === f.id ? "bg-violet-600 text-white" : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100"
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={toggleSort}
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 sm:h-11 sm:px-4 sm:text-sm"
+              >
+                <ArrowUpDown className="h-4 w-4" /> {sort === "oldest" ? "Oldest first" : "Newest first"}
+              </button>
+            </div>
+          </div>
+
+          {/* Inline error when refreshing cached data or roles */}
+          {(vm.error || vm.rolesError) && (
+            <AccessErrorAlert
+              error={vm.error || vm.rolesError}
+              resourceLabel={vm.error ? "users" : "user roles"}
+              fallback={vm.error ? "Could not refresh users." : "Could not load user roles."}
+              onRetry={vm.refresh}
+            />
           )}
-          <button
-            type="button"
-            onClick={toggleSort}
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 sm:h-11 sm:px-4 sm:text-sm"
-          >
-            <ArrowUpDown className="h-4 w-4" /> {sort === "oldest" ? "Oldest first" : "Newest first"}
-          </button>
-        </div>
-      </div>
 
-      {/* Mobile Cards (< md) */}
-      <div className="space-y-3 md:hidden">
-        {vm.isLoading &&
-          [0, 1, 2].map((i) => (
-            <div key={i} className={`${card} p-4`}>
-              <div className="h-5 w-2/3 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
-              <div className="mt-3 h-4 w-1/2 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
-            </div>
-          ))}
-
-        {vm.error && !vm.isLoading && (
-          <div className={`${card} flex flex-col items-center gap-3 px-5 py-10 text-center`}>
-            <AlertCircle className="h-8 w-8 text-rose-500" />
-            <p className="text-sm text-slate-600 dark:text-slate-300">{getErrorMessage(vm.error, "Could not load users.")}</p>
-            <button type="button" onClick={vm.refresh} className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800">
-              Try again
-            </button>
-          </div>
-        )}
-
-        {!vm.isLoading && !vm.error && vm.visibleUsers.length === 0 && (
-          <div className={`${card} px-5 py-10 text-center text-sm text-slate-500 dark:text-slate-400`}>
-            {vm.stats.total === 0 ? "No users yet. Add your first user to get started." : "No users match your search or filter."}
-          </div>
-        )}
-
-        {vm.visibleUsers.map((u) => (
-          <div key={`m-${u.employeeId ? "user" : "role"}-${u.tenantId}-${u.id ?? u.employeeId}`} className={`${card} space-y-3 p-4`}>
-            <div className="min-w-0">
-              <p className="truncate text-base font-semibold text-slate-900 dark:text-white">
-                {u.userName || "—"}
-              </p>
-              {u.employeeId && (
-                <span className="mt-1 inline-block rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  {u.employeeId}
-                </span>
-              )}
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-300">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Role</p>
-                <p className="mt-0.5 font-medium capitalize text-slate-800 dark:text-slate-100">
-                  {u.roleName || vm.roleNameById.get(u.roleId) || (u.roleId ? `Role #${u.roleId}` : "—")}
-                </p>
-              </div>
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Created</p>
-                <p className="mt-0.5 font-medium">{formatDate(u.createdAt)}</p>
-              </div>
-              {u.phone && (
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Mobile</p>
-                  <p className="mt-0.5">{u.phone}</p>
-                </div>
-              )}
-              {u.email && (
-                <div className="col-span-2">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Email</p>
-                  <p className="mt-0.5 break-all">{u.email}</p>
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
-              <span className="text-xs font-medium text-slate-400">Verification</span>
-              <VerificationBadge user={u} onVerify={openVerify} />
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Desktop Table (>= md) */}
-      <div className={`${card} hidden overflow-hidden md:block`}>
-        <div className="overflow-x-auto">
-          <div className="min-w-[720px]">
-            <div style={gridStyle} className="grid items-center gap-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/50 px-6 py-3 text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
-              {columns.map((c) => (
-                <span key={c.key}>{c.label}</span>
-              ))}
-            </div>
-
+          {/* Mobile Cards (< md) */}
+          <div className="space-y-3 md:hidden">
             {vm.isLoading &&
               [0, 1, 2].map((i) => (
-                <div key={i} className="px-6 py-5">
-                  <div className="h-5 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
+                <div key={i} className={`${card} p-4`}>
+                  <div className="h-5 w-2/3 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
+                  <div className="mt-3 h-4 w-1/2 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
                 </div>
               ))}
 
-            {vm.error && !vm.isLoading && (
-              <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-                <AlertCircle className="h-8 w-8 text-rose-500" />
-                <p className="max-w-md text-sm text-slate-600 dark:text-slate-300">{getErrorMessage(vm.error, "Could not load users.")}</p>
-                <button type="button" onClick={vm.refresh} className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800">
-                  Try again
-                </button>
-              </div>
-            )}
-
             {!vm.isLoading && !vm.error && vm.visibleUsers.length === 0 && (
-              <div className="px-6 py-12 text-center text-sm text-slate-500 dark:text-slate-400">
+              <div className={`${card} px-5 py-10 text-center text-sm text-slate-500 dark:text-slate-400`}>
                 {vm.stats.total === 0 ? "No users yet. Add your first user to get started." : "No users match your search or filter."}
               </div>
             )}
 
             {vm.visibleUsers.map((u) => (
-              <div
-                key={`${u.employeeId ? "user" : "role"}-${u.tenantId}-${u.id ?? u.employeeId}`}
-                style={gridStyle}
-                className="grid items-center gap-4 border-b border-slate-100 dark:border-slate-800 px-6 py-4 last:border-0"
-              >
-                {columns.map((c) => (
-                  <div key={c.key} className="min-w-0">
-                    {c.render(u)}
+              <div key={`m-${u.employeeId ? "user" : "role"}-${u.tenantId}-${u.id ?? u.employeeId}`} className={`${card} space-y-3 p-4`}>
+                <div className="min-w-0">
+                  <p className="truncate text-base font-semibold text-slate-900 dark:text-white">
+                    {u.userName || "—"}
+                  </p>
+                  {u.employeeId && (
+                    <span className="mt-1 inline-block rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      {u.employeeId}
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-300">
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Role</p>
+                    <p className="mt-0.5 font-medium capitalize text-slate-800 dark:text-slate-100">
+                      {u.roleName || vm.roleNameById.get(u.roleId) || (u.roleId ? `Role #${u.roleId}` : "—")}
+                    </p>
                   </div>
-                ))}
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Created</p>
+                    <p className="mt-0.5 font-medium">{formatDate(u.createdAt)}</p>
+                  </div>
+                  {u.phone && (
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Mobile</p>
+                      <p className="mt-0.5">{u.phone}</p>
+                    </div>
+                  )}
+                  {u.email && (
+                    <div className="col-span-2">
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Email</p>
+                      <p className="mt-0.5 break-all">{u.email}</p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
+                  <span className="text-xs font-medium text-slate-400">Verification</span>
+                  <VerificationBadge user={u} onVerify={openVerify} />
+                </div>
               </div>
             ))}
           </div>
-        </div>
-      </div>
+
+          {/* Desktop Table (>= md) */}
+          <div className={`${card} hidden overflow-hidden md:block`}>
+            <div className="overflow-x-auto">
+              <div className="min-w-[720px]">
+                <div style={gridStyle} className="grid items-center gap-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/50 px-6 py-3 text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                  {columns.map((c) => (
+                    <span key={c.key}>{c.label}</span>
+                  ))}
+                </div>
+
+                {vm.isLoading &&
+                  [0, 1, 2].map((i) => (
+                    <div key={i} className="px-6 py-5">
+                      <div className="h-5 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
+                    </div>
+                  ))}
+
+                {!vm.isLoading && !vm.error && vm.visibleUsers.length === 0 && (
+                  <div className="px-6 py-12 text-center text-sm text-slate-500 dark:text-slate-400">
+                    {vm.stats.total === 0 ? "No users yet. Add your first user to get started." : "No users match your search or filter."}
+                  </div>
+                )}
+
+                {vm.visibleUsers.map((u) => (
+                  <div
+                    key={`${u.employeeId ? "user" : "role"}-${u.tenantId}-${u.id ?? u.employeeId}`}
+                    style={gridStyle}
+                    className="grid items-center gap-4 border-b border-slate-100 dark:border-slate-800 px-6 py-4 last:border-0"
+                  >
+                    {columns.map((c) => (
+                      <div key={c.key} className="min-w-0">
+                        {c.render(u)}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </>
+      )}
 
       <CreateUserModal />
       <VerifyUserModal roleNameById={vm.roleNameById} />

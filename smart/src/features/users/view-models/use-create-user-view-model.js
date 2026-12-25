@@ -1,11 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useCreateUserMutation, useRolesQuery } from "../queries/user.queries";
 import { DEFAULT_PERMISSIONS } from "../models/user.model";
 import { getErrorMessage } from "../services/user.service";
-// Adjust this import if your hook returns a different shape.
-// Expected: { options: [{ value, label }], isLoading }
+import { useUsersStore } from "../store/users.store";
 import { useDepartmentOptions } from "@/features/departments/view-models/use-department-options";
 
 const EMPTY = {
@@ -23,6 +22,10 @@ export function useCreateUserViewModel({ onDone }) {
   const [permissions, setPermissions] = useState(DEFAULT_PERMISSIONS);
   const [errors, setErrors] = useState({});
 
+  const createError = useUsersStore((s) => s.createError);
+  const createErrorObj = useUsersStore((s) => s.createErrorObj);
+  const setCreateError = useUsersStore((s) => s.setCreateError);
+
   const rolesQuery = useRolesQuery();
   const deptQuery = useDepartmentOptions();
   const mutation = useCreateUserMutation();
@@ -34,6 +37,7 @@ export function useCreateUserViewModel({ onDone }) {
   const setField = (name, value) => {
     setForm((f) => ({ ...f, [name]: value }));
     setErrors((e) => ({ ...e, [name]: undefined }));
+    if (createError || createErrorObj) setCreateError("", null);
   };
 
   const togglePermission = (key) =>
@@ -56,6 +60,8 @@ export function useCreateUserViewModel({ onDone }) {
   const submit = (ev) => {
     ev.preventDefault();
     if (!validate()) return;
+    setCreateError("", null);
+
     mutation.mutate(
       {
         user: {
@@ -68,7 +74,15 @@ export function useCreateUserViewModel({ onDone }) {
         },
         user_dept: { department_id: Number(form.department_id), ...permissions },
       },
-      { onSuccess: () => onDone?.() }
+      {
+        onSuccess: () => {
+          setCreateError("", null);
+          onDone?.();
+        },
+        onError: (err) => {
+          setCreateError(getErrorMessage(err), err);
+        },
+      }
     );
   };
 
@@ -79,10 +93,15 @@ export function useCreateUserViewModel({ onDone }) {
     roles,
     departments,
     rolesLoading: rolesQuery.isLoading,
+    rolesError: rolesQuery.isError ? rolesQuery.error : null,
+    retryRoles: () => rolesQuery.refetch(),
     deptLoading: Boolean(deptQuery?.isLoading),
+    deptError: deptQuery?.isError ? deptQuery.error : null,
+    retryDepts: () => deptQuery?.retry?.(),
     noRoles,
     isSubmitting: mutation.isPending,
-    submitError: mutation.isError ? getErrorMessage(mutation.error) : null,
+    submitError: createError || (mutation.isError ? getErrorMessage(mutation.error) : null),
+    submitErrorObj: createErrorObj || (mutation.isError ? mutation.error : null),
     setField,
     togglePermission,
     submit,

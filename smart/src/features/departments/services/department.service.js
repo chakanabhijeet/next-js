@@ -89,9 +89,18 @@ export const departmentService = {
 
     const data = response.data;
 
-    // Some backends answer 200 with { error: "..." }: turn that into a real error
-    if (data && !Array.isArray(data) && typeof data === "object" && data.error) {
-      throw makeError(String(data.error), response.status, data);
+    // Some backends answer 200 with { error: "..." } or { success: false }: turn that into a real error
+    if (
+      data &&
+      !Array.isArray(data) &&
+      typeof data === "object" &&
+      (data.error || data.success === false || data.sucess === false)
+    ) {
+      throw makeError(
+        String(data.error || data.message || "Unable to load departments."),
+        response.status,
+        data
+      );
     }
 
     return data;
@@ -123,9 +132,17 @@ export const departmentService = {
 
     const data = response.data;
 
-    // Some backends answer 200 with { error: "..." }: turn that into a real error
-    if (data && typeof data === "object" && data.error) {
-      throw makeError(String(data.error), response.status, data);
+    // Some backends answer 200 with { error: "..." } or { success: false }: turn that into a real error
+    if (
+      data &&
+      typeof data === "object" &&
+      (data.error || data.success === false || data.sucess === false)
+    ) {
+      throw makeError(
+        String(data.error || data.message || "Unable to create department."),
+        response.status,
+        data
+      );
     }
 
     return data;

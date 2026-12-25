@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  AlertCircle,
   ArrowUpDown,
   BadgeCheck,
   Building2,
@@ -12,6 +11,10 @@ import {
   ShieldAlert,
 } from "lucide-react";
 
+import {
+  AccessErrorAlert,
+  AccessErrorState,
+} from "@/components/common/access-error-state";
 import { useTenantsViewModel } from "../view-models/use-tenants-view-model";
 import { formatTenantDate } from "../models/tenant.model";
 import CreateTenantModal from "./create-tenant-modal";
@@ -113,7 +116,8 @@ export default function TenantsView() {
     isLoading,
     isFetching,
     isError,
-    errorMessage,
+    error,
+    isAccessDenied,
     refresh,
 
     sortOrder,
@@ -130,14 +134,17 @@ export default function TenantsView() {
     verifyTarget,
     verifyResult,
     verifyError,
+    verifyErrorObj,
     isVerifying,
     openVerify,
     closeVerify,
     confirmVerify,
   } = useTenantsViewModel();
 
+  const showFullErrorCard = isError && (isAccessDenied || counts.total === 0);
+
   return (
-    <main className="min-h-screen min-w-0 bg-slate-50 dark:bg-slate-950 p-4 sm:p-6">
+    <main className="min-h-screen min-w-0 bg-slate-50 dark:bg-slate-950 p-4 pt-16 sm:p-6 sm:pt-16 lg:pt-6">
       <div className="mx-auto w-full max-w-[1400px] min-w-0">
         {/* Header */}
         <header className="mb-6 flex flex-col gap-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
@@ -169,7 +176,8 @@ export default function TenantsView() {
             <button
               type="button"
               onClick={openCreate}
-              className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#3453e0] to-[#1f84d6] px-4 py-2 text-sm font-bold text-white shadow-md shadow-blue-600/25 transition hover:brightness-110"
+              disabled={isAccessDenied}
+              className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#3453e0] to-[#1f84d6] px-4 py-2 text-sm font-bold text-white shadow-md shadow-blue-600/25 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Plus className="h-4 w-4" />
               Add tenant
@@ -177,167 +185,168 @@ export default function TenantsView() {
           </div>
         </header>
 
-        {/* Numbers */}
-        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <StatTile
-            icon={Building2}
-            label="Total tenants"
-            value={counts.total}
-            tone="bg-indigo-50 text-indigo-600"
+        {showFullErrorCard ? (
+          <AccessErrorState
+            error={error}
+            resourceLabel="tenants"
+            fallback="Unable to load tenants."
+            onRetry={refresh}
+            isRetrying={isFetching}
           />
-          <StatTile
-            icon={BadgeCheck}
-            label="Verified"
-            value={counts.verified}
-            tone="bg-emerald-50 text-emerald-600"
-          />
-          <StatTile
-            icon={ShieldAlert}
-            label="Waiting for verification"
-            value={counts.pending}
-            tone="bg-amber-50 text-amber-600"
-          />
-        </div>
-
-        {/* Toolbar */}
-        <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="relative w-full lg:max-w-sm">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search by name, code or address"
-              className="h-11 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-10 pr-4 text-sm text-slate-900 dark:text-white outline-none transition placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#3b4fe0] focus:ring-4 focus:ring-[#3b4fe0]/15"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1">
-              {FILTERS.map((filter) => (
-                <button
-                  key={filter.value}
-                  type="button"
-                  onClick={() => setStatusFilter(filter.value)}
-                  className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
-                    statusFilter === filter.value
-                      ? "bg-indigo-600 text-white shadow-sm"
-                      : "text-slate-400 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
-                  }`}
-                >
-                  {filter.label}
-                </button>
-              ))}
+        ) : (
+          <>
+            {/* Numbers */}
+            <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <StatTile
+                icon={Building2}
+                label="Total tenants"
+                value={counts.total}
+                tone="bg-indigo-50 text-indigo-600"
+              />
+              <StatTile
+                icon={BadgeCheck}
+                label="Verified"
+                value={counts.verified}
+                tone="bg-emerald-50 text-emerald-600"
+              />
+              <StatTile
+                icon={ShieldAlert}
+                label="Waiting for verification"
+                value={counts.pending}
+                tone="bg-amber-50 text-amber-600"
+              />
             </div>
 
-            <button
-              type="button"
-              onClick={toggleSortOrder}
-              className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 text-sm font-semibold text-slate-700 dark:text-slate-200 transition hover:bg-slate-50 dark:hover:bg-slate-800"
-            >
-              <ArrowUpDown className="h-4 w-4 text-slate-400 dark:text-slate-400" />
-              {sortOrder === "asc" ? "Oldest first" : "Newest first"}
-            </button>
-          </div>
-        </div>
+            {/* Toolbar */}
+            <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="relative w-full lg:max-w-sm">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search by name, code or address"
+                  className="h-11 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-10 pr-4 text-sm text-slate-900 dark:text-white outline-none transition placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#3b4fe0] focus:ring-4 focus:ring-[#3b4fe0]/15"
+                />
+              </div>
 
-        {/* Error */}
-        {isError && (
-          <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-amber-200 dark:border-amber-900/30 bg-amber-50 dark:bg-amber-900/20 p-4 text-sm text-amber-800 dark:text-amber-200 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-2">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <div>
-                <p className="font-semibold">Unable to load tenants</p>
-                <p className="mt-0.5 break-words">{errorMessage}</p>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1">
+                  {FILTERS.map((filter) => (
+                    <button
+                      key={filter.value}
+                      type="button"
+                      onClick={() => setStatusFilter(filter.value)}
+                      className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
+                        statusFilter === filter.value
+                          ? "bg-indigo-600 text-white shadow-sm"
+                          : "text-slate-400 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
+                      }`}
+                    >
+                      {filter.label}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={toggleSortOrder}
+                  className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 text-sm font-semibold text-slate-700 dark:text-slate-200 transition hover:bg-slate-50 dark:hover:bg-slate-800"
+                >
+                  <ArrowUpDown className="h-4 w-4 text-slate-400 dark:text-slate-400" />
+                  {sortOrder === "asc" ? "Oldest first" : "Newest first"}
+                </button>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={refresh}
-              className="inline-flex shrink-0 items-center justify-center rounded-lg border border-amber-300 dark:border-amber-900/30 bg-white dark:bg-slate-900 px-3 py-1.5 font-semibold text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/20"
-            >
-              Try again
-            </button>
-          </div>
-        )}
 
-        {/* Table */}
-        <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-left text-sm">
-              <thead className="bg-slate-50 dark:bg-slate-800 text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                <tr>
-                  <th className="px-5 py-3 font-semibold text-slate-900 dark:text-white">Tenant</th>
-                  <th className="px-5 py-3 font-semibold text-slate-900 dark:text-white">Address</th>
-                  <th className="px-5 py-3 font-semibold text-slate-900 dark:text-white">Status</th>
-                  <th className="px-5 py-3 font-semibold text-slate-900 dark:text-white">Verification</th>
-                  <th className="px-5 py-3 font-semibold text-slate-900 dark:text-white">Created</th>
-                </tr>
-              </thead>
+            {/* Inline error when refreshing cached data */}
+            {isError && (
+              <AccessErrorAlert
+                error={error}
+                resourceLabel="tenants"
+                fallback="Unable to refresh tenants."
+                onRetry={refresh}
+                className="mb-4"
+              />
+            )}
 
-              <tbody>
-                {isLoading ? (
-                  <SkeletonRows />
-                ) : tenants.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={5}
-                      className="px-5 py-14 text-center text-slate-500 dark:text-slate-400"
-                    >
-                      {isError
-                        ? "No data to show."
-                        : counts.total === 0
-                          ? "No tenants yet. Click “Add tenant” to create the first one."
-                          : "No tenants match your search."}
-                    </td>
-                  </tr>
-                ) : (
-                  tenants.map((tenant) => (
-                    <tr
-                      key={tenant.id ?? tenant.code}
-                      className="border-t border-slate-100 dark:border-slate-700 transition hover:bg-slate-50/70 dark:hover:bg-slate-800/50"
-                    >
-                      <td className="px-5 py-4">
-                        <p className="font-semibold text-slate-900 dark:text-white">
-                          {tenant.name}
-                        </p>
-                        <span className="mt-1 inline-block rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-xs font-semibold text-slate-600 dark:text-slate-400">
-                          {tenant.code}
-                        </span>
-                      </td>
-
-                      <td className="px-5 py-4 text-slate-600 dark:text-slate-400">
-                        {tenant.address ? (
-                          <span className="inline-flex items-center gap-1.5">
-                            <MapPin className="h-3.5 w-3.5 text-slate-400 dark:text-slate-400" />
-                            {tenant.address}
-                          </span>
-                        ) : (
-                          <span className="text-slate-400">—</span>
-                        )}
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <ActiveBadge active={tenant.isActive} />
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <VerificationBadge
-                          tenant={tenant}
-                          onVerify={openVerify}
-                        />
-                      </td>
-
-                      <td className="px-5 py-4 text-slate-600 dark:text-slate-400">
-                        {formatTenantDate(tenant.createdAt)}
-                      </td>
+            {/* Table */}
+            <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[860px] text-left text-sm">
+                  <thead className="bg-slate-50 dark:bg-slate-800 text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                    <tr>
+                      <th className="px-5 py-3 font-semibold text-slate-900 dark:text-white">Tenant</th>
+                      <th className="px-5 py-3 font-semibold text-slate-900 dark:text-white">Address</th>
+                      <th className="px-5 py-3 font-semibold text-slate-900 dark:text-white">Status</th>
+                      <th className="px-5 py-3 font-semibold text-slate-900 dark:text-white">Verification</th>
+                      <th className="px-5 py-3 font-semibold text-slate-900 dark:text-white">Created</th>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+                  </thead>
+
+                  <tbody>
+                    {isLoading ? (
+                      <SkeletonRows />
+                    ) : tenants.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={5}
+                          className="px-5 py-14 text-center text-slate-500 dark:text-slate-400"
+                        >
+                          {counts.total === 0
+                            ? "No tenants yet. Click “Add tenant” to create the first one."
+                            : "No tenants match your search."}
+                        </td>
+                      </tr>
+                    ) : (
+                      tenants.map((tenant) => (
+                        <tr
+                          key={tenant.id ?? tenant.code}
+                          className="border-t border-slate-100 dark:border-slate-700 transition hover:bg-slate-50/70 dark:hover:bg-slate-800/50"
+                        >
+                          <td className="px-5 py-4">
+                            <p className="font-semibold text-slate-900 dark:text-white">
+                              {tenant.name}
+                            </p>
+                            <span className="mt-1 inline-block rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-xs font-semibold text-slate-600 dark:text-slate-400">
+                              {tenant.code}
+                            </span>
+                          </td>
+
+                          <td className="px-5 py-4 text-slate-600 dark:text-slate-400">
+                            {tenant.address ? (
+                              <span className="inline-flex items-center gap-1.5">
+                                <MapPin className="h-3.5 w-3.5 text-slate-400 dark:text-slate-400" />
+                                {tenant.address}
+                              </span>
+                            ) : (
+                              <span className="text-slate-400">—</span>
+                            )}
+                          </td>
+
+                          <td className="px-5 py-4">
+                            <ActiveBadge active={tenant.isActive} />
+                          </td>
+
+                          <td className="px-5 py-4">
+                            <VerificationBadge
+                              tenant={tenant}
+                              onVerify={openVerify}
+                            />
+                          </td>
+
+                          <td className="px-5 py-4 text-slate-600 dark:text-slate-400">
+                            {formatTenantDate(tenant.createdAt)}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Popups. They are mounted only while open, so their form starts fresh each time. */}
@@ -349,6 +358,7 @@ export default function TenantsView() {
           isVerifying={isVerifying}
           result={verifyResult}
           error={verifyError}
+          errorObj={verifyErrorObj}
           onConfirm={confirmVerify}
           onClose={closeVerify}
         />

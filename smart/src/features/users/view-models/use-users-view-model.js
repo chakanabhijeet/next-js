@@ -2,9 +2,10 @@
 
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useTokenTenantId } from "@/features/departments/view-models/use-token-tenant-id";
 import { useDepartmentOptions } from "@/features/departments/view-models/use-department-options";
+import { isAccessDeniedError } from "@/lib/api-error";
 import { useRolesQuery, useUsersQuery } from "../queries/user.queries";
 import { useUsersStore } from "../store/users.store";
 
@@ -14,7 +15,10 @@ export function useUsersViewModel() {
   const usersQuery = useUsersQuery();
   const rolesQuery = useRolesQuery();
   const tokenTenantId = useTokenTenantId();
-  const { search, filter, sort, sessionUsers, verifiedEmployeeIds } = useUsersStore();
+  const { search, filter, sort, sessionUsers, verifiedEmployeeIds, resetPopups } =
+    useUsersStore();
+
+  useEffect(() => () => resetPopups(), [resetPopups]);
 
   // wait for the browser before using persisted users (avoids hydration mismatch)
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
@@ -123,8 +127,11 @@ export function useUsersViewModel() {
     deptNameById,
     tenantId,
     isLoading: usersQuery.isLoading || rolesQuery.isLoading,
-    isRefreshing: usersQuery.isFetching,
+    isRefreshing: usersQuery.isFetching || rolesQuery.isFetching,
     error: usersQuery.error,
+    rolesError: rolesQuery.error,
+    isAccessDenied:
+      usersQuery.isError && isAccessDeniedError(usersQuery.error),
     refresh: () => {
       usersQuery.refetch();
       rolesQuery.refetch();

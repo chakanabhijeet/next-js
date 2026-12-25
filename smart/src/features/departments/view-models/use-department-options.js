@@ -18,6 +18,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { useAuthStore } from "@/features/auth/store/auth.store";
+import { isAccessDeniedError } from "@/lib/api-error";
 
 import { departmentListQuery } from "../queries/department.queries";
 import { getDepartmentErrorMessage } from "../services/department.service";
@@ -59,6 +60,8 @@ export function useDepartmentOptions(tenantIdOverride) {
     isLoading: query.isLoading,
     isFetching: query.isFetching,
     isError: query.isError,
+    error: query.error,
+    isAccessDenied: query.isError && isAccessDeniedError(query.error),
     errorMessage: query.isError
       ? getDepartmentErrorMessage(
           query.error,

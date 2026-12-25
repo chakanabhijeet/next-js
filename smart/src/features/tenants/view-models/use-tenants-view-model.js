@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { useAuthStore } from "@/features/auth/store/auth.store";
 import { tenantService } from "../services/tenant.service";
 import { normalizeVerifyResponse } from "../models/tenant.model";
 import {
@@ -11,13 +12,14 @@ import {
   tenantListQuery,
 } from "../queries/tenant.queries";
 import { useTenantsStore } from "../store/tenants.store";
-import { getApiErrorMessage } from "@/lib/api-error";
+import { getApiErrorMessage, isAccessDeniedError } from "@/lib/api-error";
 
 // Other screens may still import the key from this file, so keep it here too.
 export { TENANTS_QUERY_KEY };
 
 export function useTenantsViewModel() {
   const queryClient = useQueryClient();
+  const token = useAuthStore((state) => state.token);
 
   /* ------------------------ screen state (Zustand) ------------------------ */
 
@@ -38,6 +40,7 @@ export function useTenantsViewModel() {
   const verifyTarget = useTenantsStore((state) => state.verifyTarget);
   const verifyResult = useTenantsStore((state) => state.verifyResult);
   const verifyError = useTenantsStore((state) => state.verifyError);
+  const verifyErrorObj = useTenantsStore((state) => state.verifyErrorObj);
   const setVerifyResult = useTenantsStore((state) => state.setVerifyResult);
   const setVerifyError = useTenantsStore((state) => state.setVerifyError);
   const openVerify = useTenantsStore((state) => state.openVerify);
@@ -50,7 +53,7 @@ export function useTenantsViewModel() {
 
   /* ------------------------------ list (TanStack Query) ------------------------------ */
 
-  const tenantsQuery = useQuery(tenantListQuery(sortOrder));
+  const tenantsQuery = useQuery(tenantListQuery(sortOrder, { token }));
 
   const tenants = tenantsQuery.data ?? [];
 
@@ -94,7 +97,8 @@ export function useTenantsViewModel() {
 
     onError: (error) => {
       setVerifyError(
-        getApiErrorMessage(error, "Unable to verify this tenant.")
+        getApiErrorMessage(error, "Unable to verify this tenant."),
+        error
       );
     },
   });
@@ -102,7 +106,7 @@ export function useTenantsViewModel() {
   const confirmVerify = () => {
     if (!verifyTarget) return;
 
-    setVerifyError("");
+    setVerifyError("", null);
     verifyMutation.mutate(verifyTarget.code);
   };
 
@@ -113,6 +117,9 @@ export function useTenantsViewModel() {
     isLoading: tenantsQuery.isLoading,
     isFetching: tenantsQuery.isFetching,
     isError: tenantsQuery.isError,
+    error: tenantsQuery.error,
+    isAccessDenied:
+      tenantsQuery.isError && isAccessDeniedError(tenantsQuery.error),
     errorMessage: tenantsQuery.isError
       ? getApiErrorMessage(tenantsQuery.error, "Unable to load tenants.")
       : "",
@@ -135,6 +142,7 @@ export function useTenantsViewModel() {
     verifyTarget,
     verifyResult,
     verifyError,
+    verifyErrorObj,
     isVerifying: verifyMutation.isPending,
     openVerify,
     closeVerify,

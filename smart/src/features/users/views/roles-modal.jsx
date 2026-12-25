@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, Check, Loader2, Plus } from "lucide-react";
+import { Check, Loader2, Plus } from "lucide-react";
+import { AccessErrorAlert } from "@/components/common/access-error-state";
 import { useTokenTenantId } from "@/features/departments/view-models/use-token-tenant-id";
 import { DialogShell } from "../components/dialog-shell";
 import { ROLE_PRESETS } from "../models/user.model";
@@ -15,9 +16,12 @@ function RolesBody({ onClose }) {
   const rolesQuery = useRolesQuery();
   const createRole = useCreateRoleMutation();
   const tokenTenantId = useTokenTenantId();
+  const rolesError = useUsersStore((s) => s.rolesError);
+  const rolesErrorObj = useUsersStore((s) => s.rolesErrorObj);
+  const setRolesError = useUsersStore((s) => s.setRolesError);
+
   const [name, setName] = useState("");
   const [selected, setSelected] = useState([]);
-  const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
 
   const roles = rolesQuery.data ?? [];
@@ -34,11 +38,11 @@ function RolesBody({ onClose }) {
   const toCreate = [...selected, ...(customValue && !selected.includes(customValue) ? [customValue] : [])];
 
   const save = async () => {
-    setError(null);
-    if (toCreate.length === 0) return setError("Select a role or type a custom one");
+    setRolesError("", null);
+    if (toCreate.length === 0) return setRolesError("Select a role or type a custom one");
     const bad = toCreate.find((v) => v.length > 40 || existing.has(v));
-    if (bad) return setError(existing.has(bad) ? `"${bad}" already exists` : "Keep names under 40 characters");
-    if (!tenantId) return setError("Could not find your tenant. Reload the page and try again.");
+    if (bad) return setRolesError(existing.has(bad) ? `"${bad}" already exists` : "Keep names under 40 characters");
+    if (!tenantId) return setRolesError("Could not find your tenant. Reload the page and try again.");
 
     setSaving(true);
     const done = [];
@@ -47,7 +51,7 @@ function RolesBody({ onClose }) {
         await createRole.mutateAsync({ name: value, tenantId });
         done.push(value);
       } catch (e) {
-        setError(`Could not add "${value}": ${getErrorMessage(e)}`);
+        setRolesError(`Could not add "${value}": ${getErrorMessage(e)}`, e);
         break;
       }
     }
@@ -60,6 +64,15 @@ function RolesBody({ onClose }) {
   return (
     <>
       <div className="space-y-6 px-6 py-5">
+        {rolesQuery.isError && (
+          <AccessErrorAlert
+            error={rolesQuery.error}
+            resourceLabel="roles"
+            fallback="Unable to load roles."
+            onRetry={() => rolesQuery.refetch()}
+          />
+        )}
+
         <div>
           <p className="mb-2 text-sm font-medium text-slate-700 dark:text-slate-200">Current roles</p>
           {rolesQuery.isLoading ? (
@@ -126,18 +139,19 @@ function RolesBody({ onClose }) {
             value={name}
             onChange={(e) => {
               setName(e.target.value);
-              setError(null);
+              setRolesError("", null);
             }}
             placeholder="e.g. tool room incharge"
             className="h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-100 dark:focus:ring-violet-500/20"
           />
         </div>
 
-        {error && (
-          <div role="alert" className="flex gap-2 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 p-3 text-sm text-rose-700 dark:text-rose-300">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            {error}
-          </div>
+        {(rolesErrorObj || rolesError) && (
+          <AccessErrorAlert
+            error={rolesErrorObj || rolesError}
+            actionLabel="create roles"
+            fallback="Unable to add role."
+          />
         )}
       </div>
 

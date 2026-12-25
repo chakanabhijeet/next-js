@@ -1,14 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { AlertCircle, BadgeCheck, RefreshCw, ShieldAlert } from "lucide-react";
+import { BadgeCheck, RefreshCw, ShieldAlert } from "lucide-react";
+import { AccessErrorAlert } from "@/components/common/access-error-state";
 import { useTokenTenantId } from "@/features/departments/view-models/use-token-tenant-id";
 import { DialogShell } from "../components/dialog-shell";
 import { useVerifyUserMutation } from "../queries/user.queries";
 import { getErrorMessage } from "../services/user.service";
 import { useUsersStore } from "../store/users.store";
 
-function VerifyBody({ user, roleName, result, onVerified, onClose }) {
+function VerifyBody({ user, roleName, result, verifyError, verifyErrorObj, onVerified, onError, onClose }) {
   const tokenTenantId = useTokenTenantId();
   const resolvedTenant = user.tenantId ?? (tokenTenantId ? Number(tokenTenantId) || tokenTenantId : undefined);
   const displayName = user.userName || user.employeeId;
@@ -50,11 +50,17 @@ function VerifyBody({ user, roleName, result, onVerified, onClose }) {
   }
 
   const verify = () => {
+    onError("", null);
     mutation.mutate(
       { employeeId: user.employeeId, tenantId: resolvedTenant },
-      { onSuccess: (res) => onVerified(res) }
+      {
+        onSuccess: (res) => onVerified(res),
+        onError: (err) => onError(getErrorMessage(err), err),
+      }
     );
   };
+
+  const activeError = verifyErrorObj || (mutation.isError ? mutation.error : null) || verifyError;
 
   return (
     <>
@@ -91,14 +97,12 @@ function VerifyBody({ user, roleName, result, onVerified, onClose }) {
           <span>This user cannot sign in until you verify them.</span>
         </div>
 
-        {mutation.isError && (
-          <div
-            role="alert"
-            className="flex items-start gap-2 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 p-3 text-sm text-rose-700 dark:text-rose-300"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{getErrorMessage(mutation.error)}</span>
-          </div>
+        {activeError && (
+          <AccessErrorAlert
+            error={activeError}
+            actionLabel="verify users"
+            fallback="Unable to verify this user."
+          />
         )}
       </div>
 
@@ -125,7 +129,7 @@ function VerifyBody({ user, roleName, result, onVerified, onClose }) {
           ) : (
             <>
               <BadgeCheck className="h-4 w-4" />
-              {mutation.isError ? "Try again" : "Verify user"}
+              {activeError ? "Try again" : "Verify user"}
             </>
           )}
         </button>
@@ -136,13 +140,12 @@ function VerifyBody({ user, roleName, result, onVerified, onClose }) {
 
 export function VerifyUserModal({ roleNameById }) {
   const user = useUsersStore((s) => s.verifyTarget);
+  const result = useUsersStore((s) => s.verifyResult);
+  const verifyError = useUsersStore((s) => s.verifyError);
+  const verifyErrorObj = useUsersStore((s) => s.verifyErrorObj);
+  const setVerifyResult = useUsersStore((s) => s.setVerifyResult);
+  const setVerifyError = useUsersStore((s) => s.setVerifyError);
   const close = useUsersStore((s) => s.closeVerify);
-  const [result, setResult] = useState(null);
-
-  const handleClose = () => {
-    setResult(null);
-    close();
-  };
 
   const title = result
     ? result.alreadyVerified
@@ -153,15 +156,18 @@ export function VerifyUserModal({ roleNameById }) {
   const subtitle = result ? undefined : "Please check the details below before verifying.";
 
   return (
-    <DialogShell open={Boolean(user)} onClose={handleClose} title={title} subtitle={subtitle} maxWidth="max-w-md">
+    <DialogShell open={Boolean(user)} onClose={close} title={title} subtitle={subtitle} maxWidth="max-w-md">
       {user && (
         <VerifyBody
           key={user.employeeId || user.id}
           user={user}
           roleName={roleNameById.get(user.roleId)}
           result={result}
-          onVerified={setResult}
-          onClose={handleClose}
+          verifyError={verifyError}
+          verifyErrorObj={verifyErrorObj}
+          onVerified={setVerifyResult}
+          onError={setVerifyError}
+          onClose={close}
         />
       )}
     </DialogShell>
