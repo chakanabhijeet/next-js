@@ -23,8 +23,6 @@ const STATE_STYLES = {
     iconWrap:
       "bg-rose-50 text-rose-600 ring-8 ring-rose-50/70 dark:bg-rose-500/15 dark:text-rose-400 dark:ring-rose-500/10",
     pill: "bg-rose-50 text-rose-700 ring-1 ring-rose-200/80 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/25",
-    detailBox:
-      "border-rose-100 bg-rose-50/70 text-rose-800 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-200",
   },
   auth: {
     Icon: KeyRound,
@@ -34,8 +32,6 @@ const STATE_STYLES = {
     iconWrap:
       "bg-amber-50 text-amber-600 ring-8 ring-amber-50/70 dark:bg-amber-500/15 dark:text-amber-400 dark:ring-amber-500/10",
     pill: "bg-amber-50 text-amber-700 ring-1 ring-amber-200/80 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/25",
-    detailBox:
-      "border-amber-100 bg-amber-50/70 text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200",
   },
   network: {
     Icon: WifiOff,
@@ -45,8 +41,6 @@ const STATE_STYLES = {
     iconWrap:
       "bg-amber-50 text-amber-600 ring-8 ring-amber-50/70 dark:bg-amber-500/15 dark:text-amber-400 dark:ring-amber-500/10",
     pill: "bg-amber-50 text-amber-700 ring-1 ring-amber-200/80 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/25",
-    detailBox:
-      "border-amber-100 bg-amber-50/70 text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200",
   },
   error: {
     Icon: AlertCircle,
@@ -56,8 +50,6 @@ const STATE_STYLES = {
     iconWrap:
       "bg-rose-50 text-rose-600 ring-8 ring-rose-50/70 dark:bg-rose-500/15 dark:text-rose-400 dark:ring-rose-500/10",
     pill: "bg-slate-100 text-slate-700 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700",
-    detailBox:
-      "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300",
   },
 };
 
@@ -82,10 +74,6 @@ export function AccessErrorState({
 
   const title = titleOverride || info.title;
   const message = messageOverride || info.message;
-
-  const showServerDetail =
-    info.serverMessage &&
-    info.serverMessage.toLowerCase() !== message.toLowerCase();
 
   return (
     <div
@@ -116,14 +104,6 @@ export function AccessErrorState({
         <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
           {message}
         </p>
-
-        {showServerDetail && (
-          <div
-            className={`mt-4 rounded-xl border px-3.5 py-2.5 text-xs font-medium break-words ${style.detailBox}`}
-          >
-            Server response: {info.serverMessage}
-          </div>
-        )}
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           {showDashboardLink && (
@@ -178,10 +158,6 @@ export function AccessErrorAlert({
       ? "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
       : "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200";
 
-  const showDetail =
-    info.serverMessage &&
-    info.serverMessage.toLowerCase() !== info.message.toLowerCase();
-
   return (
     <div
       role="alert"
@@ -199,11 +175,6 @@ export function AccessErrorAlert({
           <p className={`${isRestricted ? "mt-1 text-xs opacity-90" : "text-xs sm:text-sm"} break-words`}>
             {info.message}
           </p>
-          {showDetail && (
-            <p className="mt-1 text-xs font-medium opacity-80 break-words">
-              Reason: {info.serverMessage}
-            </p>
-          )}
         </div>
       </div>
 

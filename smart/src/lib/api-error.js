@@ -2,7 +2,10 @@
 // access / authentication / network failures consistently across pages.
 
 const FORBIDDEN_MESSAGE_RE =
-  /\b(forbidden|access\s*denied|permission\s*denied|insufficient\s*permissions?|no\s*permission|not\s*allowed|not\s*authorized|unauthorized|super\s*admin|admin\s*only|don'?t\s*have\s*(?:the\s*)?(?:access|permission)|do\s*not\s*have\s*(?:the\s*)?(?:access|permission)|no\s*access|restricted|role\s*required|privilege)\b/i;
+  /\b(forbidden|access\s*denied|permiss?ion\s*(?:denied|not\s*allowed)|permisson\s*(?:denied|not\s*allowed)|insufficient\s*permissions?|no\s*permission|not\s*allowed|not\s*authorized|unauthorized|super\s*admin|admin\s*only|tenant\s*admin|only\s+.*\badmin\b|perform\s+(?:this\s+)?operations?|perform\s+(?:this\s+)?action|don'?t\s*have\s*(?:the\s*)?(?:access|permission)|do\s*not\s*have\s*(?:the\s*)?(?:access|permission)|no\s*access|restricted|role\s*required|privilege)\b/i;
+
+const EXPLICIT_FORBIDDEN_ON_401_RE =
+  /\b(forbidden|access\s*denied|permiss?ion\s*(?:denied|not\s*allowed)|permisson\s*(?:denied|not\s*allowed)|insufficient\s*permissions?|no\s*permission|not\s*allowed|not\s*authorized\s+to\b|super\s*admin|admin\s*only|tenant\s*admin|only\s+.*\badmin\b|perform\s+(?:this\s+)?operations?|perform\s+(?:this\s+)?action|don'?t\s*have\s*(?:the\s*)?(?:access|permission)|do\s*not\s*have\s*(?:the\s*)?(?:access|permission)|no\s*access|role\s*required|privilege)\b/i;
 
 const AUTH_MESSAGE_RE =
   /\b(not\s*logged\s*in|unauthenticated|token\s*(?:is\s*)?(?:expired|invalid|missing|required)|invalid\s*(?:or\s*expired\s*)?token|session\s*(?:has\s*)?expired|jwt\s*(?:expired|malformed|invalid)|login\s*required)\b/i;
@@ -56,7 +59,12 @@ export function classifyApiError(error) {
   const status = getApiErrorStatus(error);
   const message = extractServerErrorMessage(error) || error?.message || "";
 
-  if (status === 401) return "auth";
+  if (status === 401) {
+    if (!AUTH_MESSAGE_RE.test(message) && EXPLICIT_FORBIDDEN_ON_401_RE.test(message)) {
+      return "forbidden";
+    }
+    return "auth";
+  }
   if (status === 403) return "forbidden";
 
   if (AUTH_MESSAGE_RE.test(message)) return "auth";
