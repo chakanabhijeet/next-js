@@ -1,9 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 
 import apiClient from "@/lib/axios/client";
+import {
+  getStoredTheme,
+  resolveIsDark,
+  saveAndApplyTheme,
+  subscribeToTheme,
+} from "@/lib/theme";
 import { useAuthStore } from "@/features/auth/store/auth.store";
 import { decodeJwtPayload } from "@/lib/jwt";
 import { ROUTES } from "@/constants/routes";
@@ -152,51 +158,20 @@ export default function SettingsPage() {
      THEME
      ============================================================ */
 
-  const [theme, setThemeState] = useState(() => {
-    if (typeof window === "undefined") return "system";
+  const theme = useSyncExternalStore(
+    subscribeToTheme,
+    getStoredTheme,
+    () => "system"
+  );
 
-    const stored = localStorage.getItem("theme");
-
-    if (stored) return stored;
-
-    return window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? "dark"
-      : "light";
-  });
-
-  const [systemDark, setSystemDark] = useState(false);
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-
-    const updateSystemTheme = () => {
-      setSystemDark(mediaQuery.matches);
-    };
-
-    updateSystemTheme();
-
-    mediaQuery.addEventListener("change", updateSystemTheme);
-
-    return () => {
-      mediaQuery.removeEventListener("change", updateSystemTheme);
-    };
-  }, []);
-
-  const isDark = theme === "dark" || (theme === "system" && systemDark);
-
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", isDark);
-    localStorage.setItem("theme", theme);
-  }, [theme, isDark]);
+  const isDark = useSyncExternalStore(
+    subscribeToTheme,
+    () => resolveIsDark(getStoredTheme()),
+    () => false
+  );
 
   const handleThemeChange = (value) => {
-    setThemeState(value);
-
-    const shouldBeDark =
-      value === "dark" || (value === "system" && systemDark);
-
-    document.documentElement.classList.toggle("dark", shouldBeDark);
-    localStorage.setItem("theme", value);
+    saveAndApplyTheme(value);
   };
 
   /* ============================================================
@@ -287,7 +262,7 @@ export default function SettingsPage() {
     {
       value: "system",
       label: "System",
-      description: "Follow device",
+      description: "Light 7 AM – 7 PM",
       icon: Monitor,
     },
   ];
@@ -761,7 +736,9 @@ export default function SettingsPage() {
                 </span>
 
                 <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold capitalize text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                  {theme}
+                  {theme === "system"
+                    ? `System · ${isDark ? "Night (Dark)" : "Day (Light)"}`
+                    : theme}
                 </span>
               </CardFooter>
             </Card>

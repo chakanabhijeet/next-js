@@ -25,7 +25,7 @@
 //           It reads localStorage and applies the 'dark' class to <html>
 //           instantly, so there is zero flash regardless of which page loads.
 //           The key 'theme' matches exactly what ThemeToggle uses.
-//         */}
+        // */}
 //         <script
 //           dangerouslySetInnerHTML={{
 //             __html: `(function(){try{var t=localStorage.getItem('theme');var d=window.matchMedia('(prefers-color-scheme:dark)').matches;if(t==='dark'||(t===null&&d)){document.documentElement.classList.add('dark')}else{document.documentElement.classList.remove('dark')}}catch(e){}})();`,
@@ -57,6 +57,7 @@
 
 
 import AppToaster from "@/components/common/app-toaster";
+import ThemeSync from "@/components/common/theme-sync";
 // import CustomCursor from "@/components/common/custom-cursor";
 import "./globals.css";
 import QueryProvider from "@/providers/query-provider";
@@ -137,17 +138,19 @@ export default function RootLayout({ children }) {
       <head>
         {/*
           Runs BEFORE the first paint, synchronously.
-          1) Theme: applies the 'dark' class from localStorage 'theme'.
+          1) Theme: applies the 'dark' class from localStorage 'theme'
+             ("system" uses Light 7 AM - 7 PM and Dark 7 PM - 7 AM).
           2) Font: applies data-font from the saved 'xoomgrid-appearance'.
           Both are applied instantly, so there is no flash on any page.
         */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('theme');var d=window.matchMedia('(prefers-color-scheme:dark)').matches;if(t==='dark'||(t===null&&d)){document.documentElement.classList.add('dark')}else{document.documentElement.classList.remove('dark')}}catch(e){}try{var s=JSON.parse(localStorage.getItem('xoomgrid-appearance'));var f=s&&s.state&&s.state.font;if(f){document.documentElement.setAttribute('data-font',f)}}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('theme');if(t!=='light'&&t!=='dark'&&t!=='system'){t='system'}var h=new Date().getHours();var d=t==='dark'||(t==='system'&&(h<7||h>=19));document.documentElement.classList.toggle('dark',d)}catch(e){}try{var s=JSON.parse(localStorage.getItem('xoomgrid-appearance'));var f=s&&s.state&&s.state.font;if(f){document.documentElement.setAttribute('data-font',f)}}catch(e){}})();`,
           }}
         />
       </head>
       <body className="font-sans antialiased" suppressHydrationWarning>
+        <ThemeSync />
         <QueryProvider>{children}</QueryProvider>
         <AppToaster />
         {/* <CustomCursor /> */}

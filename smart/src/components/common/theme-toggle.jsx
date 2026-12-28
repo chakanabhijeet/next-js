@@ -1,27 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
+import {
+  getStoredTheme,
+  resolveIsDark,
+  saveAndApplyTheme,
+  subscribeToTheme,
+} from "@/lib/theme";
+
+const getClientIsDark = () => resolveIsDark(getStoredTheme());
 
 export default function ThemeToggle() {
-  const [dark, setDark] = useState(false);
-
-  useEffect(() => {
-    const stored = localStorage.getItem("theme");
-    const systemDark = window.matchMedia(
-      "(prefers-color-scheme: dark)"
-    ).matches;
-    const shouldBeDark = stored === "dark" || (!stored && systemDark);
-
-    setDark(shouldBeDark);
-    document.documentElement.classList.toggle("dark", shouldBeDark);
-  }, []);
+  const dark = useSyncExternalStore(
+    subscribeToTheme,
+    getClientIsDark,
+    () => false
+  );
 
   const toggle = () => {
-    const next = !dark;
-    setDark(next);
-    localStorage.setItem("theme", next ? "dark" : "light");
-    document.documentElement.classList.toggle("dark", next);
+    saveAndApplyTheme(dark ? "light" : "dark");
   };
 
   return (
