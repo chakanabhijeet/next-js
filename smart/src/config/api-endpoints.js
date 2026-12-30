@@ -1,4 +1,3 @@
-
 import { BASE_URL1 } from "./constants";
 export const API_ENDPOINTS = {
   AUTH: {
